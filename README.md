@@ -24,7 +24,8 @@ Proteja a conta do GitHub com verificação em duas etapas: quem altera a lista 
    Sem isso ele consegue desfazer o bloqueio.
 2. Copie a pasta para o PC e abra `INSTALAR.cmd`. Crie a senha do bloqueador
    (mínimo 8 caracteres). Ela não aparece na tela enquanto você digita. Use uma senha diferente da do Windows.
-3. Abra `chrome://policy` e `edge://policy`. `URLBlocklist` e `ProxySettings` devem aparecer sem erro.
+3. No final, responda **S** para fechar o Chrome e o Edge, ou reinicie o PC. Página já aberta só é bloqueada depois disso.
+4. Abra `chrome://policy` e `edge://policy`. `URLBlocklist` e `ProxySettings` devem aparecer sem erro.
 
 Para atualizar o agente, rode `INSTALAR.cmd` de novo.
 Para remover tudo, rode `DESINSTALAR.cmd`. Os dois pedem a senha do bloqueador.

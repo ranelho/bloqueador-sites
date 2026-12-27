@@ -64,6 +64,16 @@ $ok = Test-Path 'HKLM:\SOFTWARE\Policies\Google\Chrome\URLBlocklist'
 if ($ok) { Write-Host 'INSTALADO. Confira em chrome://policy e edge://policy.' -ForegroundColor Green }
 else { Write-Host 'ATENCAO: as regras ainda nao apareceram. Veja o agente.log.' -ForegroundColor Red }
 
+$abertos = @(Get-Process -Name chrome, msedge -ErrorAction SilentlyContinue)
+if ($ok -and $abertos.Count -gt 0) {
+    Write-Host ''
+    Write-Host 'O Chrome ou o Edge esta aberto. Paginas ja carregadas so sao bloqueadas depois de reabrir.' -ForegroundColor Yellow
+    if ((Read-Host 'Salve o que estiver aberto. Fechar os dois agora? (S/N)').Trim() -match '^s') {
+        $abertos | Stop-Process -Force -ErrorAction SilentlyContinue
+        Write-Host 'Navegadores fechados. Pode abrir de novo.' -ForegroundColor Green
+    } else { Write-Host 'Reinicie este PC para o bloqueio valer em tudo.' -ForegroundColor Yellow }
+}
+
 Write-Host ''
 Write-Host 'Contas ADMINISTRADORAS deste PC (quem usa uma delas consegue desfazer o bloqueio):' -ForegroundColor Yellow
 try { Get-LocalGroupMember -SID 'S-1-5-32-544' | ForEach-Object { Write-Host "  $($_.Name)" } } catch { net localgroup Administradores }
