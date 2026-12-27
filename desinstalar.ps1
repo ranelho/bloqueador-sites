@@ -2,7 +2,11 @@
 $ErrorActionPreference = 'Stop'
 $Destino = Join-Path $env:ProgramFiles 'BloqueadorSites'
 $Tarefa  = 'BloqueadorSites'
-if (-not (Test-Path (Join-Path $Destino 'config.json'))) { throw 'O bloqueador nao esta instalado neste computador.' }
+$ArqConfig = Join-Path $Destino 'config.json'
+if (-not (Test-Path $ArqConfig)) { throw 'O bloqueador nao esta instalado neste computador.' }
+. (Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) 'senha.ps1')
+$registroSenha = ([IO.File]::ReadAllText($ArqConfig) | ConvertFrom-Json).senha
+if ($registroSenha) { Confirm-Senha $registroSenha }
 if (Get-ScheduledTask -TaskName $Tarefa -ErrorAction SilentlyContinue) {
     Stop-ScheduledTask -TaskName $Tarefa
     Unregister-ScheduledTask -TaskName $Tarefa -Confirm:$false

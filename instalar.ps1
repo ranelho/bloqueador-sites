@@ -9,8 +9,14 @@ $Origem  = Split-Path -Parent $MyInvocation.MyCommand.Path
 $eu = New-Object Security.Principal.WindowsPrincipal ([Security.Principal.WindowsIdentity]::GetCurrent())
 if (-not $eu.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Rode como administrador (use INSTALAR.cmd).' }
 
-$jaInstalado = Test-Path (Join-Path $Destino 'config.json')
-if (-not $jaInstalado) {
+. (Join-Path $Origem 'senha.ps1')
+$ArqConfig = Join-Path $Destino 'config.json'
+$jaInstalado = Test-Path $ArqConfig
+$registroSenha = $null
+if ($jaInstalado) {
+    $registroSenha = ([IO.File]::ReadAllText($ArqConfig) | ConvertFrom-Json).senha
+    if ($registroSenha) { Confirm-Senha $registroSenha }
+} else {
     foreach ($nav in 'HKLM:\SOFTWARE\Policies\Google\Chrome', 'HKLM:\SOFTWARE\Policies\Microsoft\Edge') {
         $temProxy = (Test-Path $nav) -and (Get-ItemProperty $nav).ProxySettings
         if ((Test-Path "$nav\URLBlocklist") -or (Test-Path "$nav\URLAllowlist") -or $temProxy) {
@@ -29,11 +35,16 @@ if (-not $PSBoundParameters.ContainsKey('UrlLista')) {
 $UrlLista = $UrlLista.Trim()
 if ($UrlLista -and $UrlLista -notmatch '^https://') { throw 'O endereco da lista precisa comecar com https://' }
 
+if (-not $registroSenha) { $registroSenha = New-RegistroSenha (Read-SenhaNova) }
+
 if (Get-ScheduledTask -TaskName $Tarefa -ErrorAction SilentlyContinue) { Stop-ScheduledTask -TaskName $Tarefa }
 New-Item $Destino -ItemType Directory -Force | Out-Null
 Copy-Item (Join-Path $Origem 'agente.ps1') $Destino -Force
 Copy-Item (Join-Path $Origem 'lista.json') $Destino -Force
-[IO.File]::WriteAllText((Join-Path $Destino 'config.json'), (@{ urlLista = $UrlLista } | ConvertTo-Json))
+[IO.File]::WriteAllText($ArqConfig, (@{ urlLista = $UrlLista; senha = $registroSenha } | ConvertTo-Json))
+# So SYSTEM e administradores leem o config.json, para ninguem tentar adivinhar a senha pelo hash.
+& "$env:SystemRoot\System32\icacls.exe" $ArqConfig /inheritance:r /grant:r '*S-1-5-18:F' '*S-1-5-32-544:F' | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'Nao consegui proteger o config.json.' }
 
 $acao = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" `
     -Argument "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$Destino\agente.ps1`""

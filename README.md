@@ -22,11 +22,15 @@ Proteja a conta do GitHub com verificação em duas etapas: quem altera a lista 
 
 1. Deixe o funcionário em uma conta **Padrão** do Windows, com a senha de administrador só com você e o dono.
    Sem isso ele consegue desfazer o bloqueio.
-2. Copie a pasta para o PC e abra `INSTALAR.cmd`. Aperte Enter para usar a lista central.
+2. Copie a pasta para o PC e abra `INSTALAR.cmd`. Aperte Enter para usar a lista central
+   e crie a senha do bloqueador (mínimo 8 caracteres). Use uma senha diferente da do Windows.
 3. Abra `chrome://policy` e `edge://policy`. `URLBlocklist` e `ProxySettings` devem aparecer sem erro.
 
 Para atualizar o agente ou trocar o endereço, rode `INSTALAR.cmd` de novo.
-Para remover tudo, rode `DESINSTALAR.cmd`.
+Para remover tudo, rode `DESINSTALAR.cmd`. Os dois pedem a senha do bloqueador.
+
+A senha é uma segunda barreira. Quem tem a senha de administrador do Windows ainda consegue remover à mão,
+então a conta Padrão do passo 1 continua obrigatória.
 
 ## 3. Mudar as regras
 
@@ -52,6 +56,7 @@ Firefox, Opera, Brave e Vivaldi estão em `programas` porque não recebem as reg
 - [ ] Site novo na `lista.json` é bloqueado em até 10 minutos
 - [ ] Telegram instalado fecha sozinho
 - [ ] Depois de reiniciar o PC, o bloqueio continua
+- [ ] `DESINSTALAR.cmd` recusa senha errada, não altera nada, e remove com a senha certa
 - [ ] Na conta do funcionário, não dá para remover o bloqueio
 
 ## O que ele não faz
