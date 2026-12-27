@@ -1,0 +1,16 @@
+{
+  "sites": [
+    "whatsapp.com", "whatsapp.net", "wa.me",
+    "instagram.com", "facebook.com", "fb.com", "messenger.com", "threads.com", "threads.net",
+    "telegram.org", "telegram.me", "t.me",
+    "tiktok.com", "kwai.com", "x.com", "twitter.com",
+    "snapchat.com", "pinterest.com", "reddit.com", "discord.com"
+  ],
+  "palavras": [
+    "whatsapp", "telegram", "instagram", "facebook", "tiktok"
+  ],
+  "liberados": [],
+  "programas": [
+    "telegram", "discord", "firefox", "opera", "brave", "vivaldi"
+  ]
+}

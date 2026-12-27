@@ -1,0 +1,60 @@
+# Instala ou atualiza o bloqueador neste computador. Use INSTALAR.cmd.
+param([string]$UrlLista)
+$ErrorActionPreference = 'Stop'
+$Destino = Join-Path $env:ProgramFiles 'BloqueadorSites'
+$Tarefa  = 'BloqueadorSites'
+$UrlPadrao = 'https://raw.githubusercontent.com/ranelho/bloqueador-sites/main/lista.json'
+$Origem  = Split-Path -Parent $MyInvocation.MyCommand.Path
+
+$eu = New-Object Security.Principal.WindowsPrincipal ([Security.Principal.WindowsIdentity]::GetCurrent())
+if (-not $eu.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Rode como administrador (use INSTALAR.cmd).' }
+
+$jaInstalado = Test-Path (Join-Path $Destino 'config.json')
+if (-not $jaInstalado) {
+    foreach ($nav in 'HKLM:\SOFTWARE\Policies\Google\Chrome', 'HKLM:\SOFTWARE\Policies\Microsoft\Edge') {
+        $temProxy = (Test-Path $nav) -and (Get-ItemProperty $nav).ProxySettings
+        if ((Test-Path "$nav\URLBlocklist") -or (Test-Path "$nav\URLAllowlist") -or $temProxy) {
+            throw "Ja existem regras de outro programa em $nav. Nada foi alterado. Remova a outra ferramenta antes."
+        }
+    }
+}
+
+if (-not $PSBoundParameters.ContainsKey('UrlLista')) {
+    Write-Host ''
+    Write-Host "Lista central: $UrlPadrao"
+    $UrlLista = Read-Host 'Enter para usar essa lista, cole outro endereco https, ou digite LOCAL para usar a desta pasta'
+    if (-not $UrlLista.Trim()) { $UrlLista = $UrlPadrao }
+    elseif ($UrlLista.Trim() -eq 'local') { $UrlLista = '' }
+}
+$UrlLista = $UrlLista.Trim()
+if ($UrlLista -and $UrlLista -notmatch '^https://') { throw 'O endereco da lista precisa comecar com https://' }
+
+if (Get-ScheduledTask -TaskName $Tarefa -ErrorAction SilentlyContinue) { Stop-ScheduledTask -TaskName $Tarefa }
+New-Item $Destino -ItemType Directory -Force | Out-Null
+Copy-Item (Join-Path $Origem 'agente.ps1') $Destino -Force
+Copy-Item (Join-Path $Origem 'lista.json') $Destino -Force
+[IO.File]::WriteAllText((Join-Path $Destino 'config.json'), (@{ urlLista = $UrlLista } | ConvertTo-Json))
+
+$acao = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" `
+    -Argument "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$Destino\agente.ps1`""
+$gatilhos = @(
+    (New-ScheduledTaskTrigger -AtStartup),
+    (New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 1) -RepetitionDuration (New-TimeSpan -Days 3650))
+)
+$opcoes = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
+$opcoes.ExecutionTimeLimit = 'PT0S'
+$conta = New-ScheduledTaskPrincipal -UserId 'S-1-5-18' -LogonType ServiceAccount -RunLevel Highest
+Register-ScheduledTask -TaskName $Tarefa -Action $acao -Trigger $gatilhos -Settings $opcoes -Principal $conta -Force | Out-Null
+Start-ScheduledTask -TaskName $Tarefa
+
+Start-Sleep -Seconds 12
+Write-Host ''
+Write-Host '--- Registro do agente ---'
+Get-Content (Join-Path $Destino 'agente.log') -Tail 5 -ErrorAction SilentlyContinue
+$ok = Test-Path 'HKLM:\SOFTWARE\Policies\Google\Chrome\URLBlocklist'
+if ($ok) { Write-Host 'INSTALADO. Confira em chrome://policy e edge://policy.' -ForegroundColor Green }
+else { Write-Host 'ATENCAO: as regras ainda nao apareceram. Veja o agente.log.' -ForegroundColor Red }
+
+Write-Host ''
+Write-Host 'Contas ADMINISTRADORAS deste PC (quem usa uma delas consegue desfazer o bloqueio):' -ForegroundColor Yellow
+try { Get-LocalGroupMember -SID 'S-1-5-32-544' | ForEach-Object { Write-Host "  $($_.Name)" } } catch { net localgroup Administradores }
