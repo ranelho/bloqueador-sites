@@ -1,4 +1,6 @@
-# Bloqueador de sites
+# BlockRan
+
+Por Ranelho Dev.
 
 Bloqueia WhatsApp Web e redes sociais no Chrome e no Edge, por uma lista central que você controla.
 O aplicativo do WhatsApp instalado no Windows continua liberado.
@@ -22,16 +24,17 @@ Proteja a conta do GitHub com verificação em duas etapas: quem altera a lista 
 
 1. Deixe o funcionário em uma conta **Padrão** do Windows, com a senha de administrador só com você e o dono.
    Sem isso ele consegue desfazer o bloqueio.
-2. Copie a pasta para o PC e abra `INSTALAR.cmd`. Crie a senha do bloqueador
-   (mínimo 8 caracteres). Ela não aparece na tela enquanto você digita. Use uma senha diferente da do Windows.
-3. No final, responda **S** para fechar o Chrome e o Edge, ou reinicie o PC. Página já aberta só é bloqueada depois disso.
+2. Copie `BlockRan-Instalador.exe` para o PC, abra e crie a senha do BlockRan (mínimo 8 caracteres).
+   O Windows pode mostrar "editor desconhecido", porque o arquivo não tem assinatura digital paga.
+3. No final, deixe marcada a opção de fechar o Chrome e o Edge. Página já aberta só é bloqueada depois disso.
 4. Abra `chrome://policy` e `edge://policy`. `URLBlocklist` e `ProxySettings` devem aparecer sem erro.
 
-Para atualizar o agente, rode `INSTALAR.cmd` de novo.
-Para remover tudo, rode `DESINSTALAR.cmd`. Os dois pedem a senha do bloqueador.
+**Atualizar:** rode o instalador novo por cima, com a mesma senha. Ele também substitui a versão antiga, "BloqueadorSites".
+
+**Remover:** Configurações, Aplicativos, BlockRan, Desinstalar. Também pede a senha.
 
 A senha é uma segunda barreira. Quem tem a senha de administrador do Windows ainda consegue remover à mão,
-então a conta Padrão do passo 1 continua obrigatória.
+então a conta Padrão do passo 1 continua obrigatória. Não há como recuperar a senha do BlockRan.
 
 ## 3. Mudar as regras
 
@@ -57,7 +60,7 @@ Firefox, Opera, Brave e Vivaldi estão em `programas` porque não recebem as reg
 - [ ] Site novo na `lista.json` é bloqueado em até 10 minutos
 - [ ] Telegram instalado fecha sozinho
 - [ ] Depois de reiniciar o PC, o bloqueio continua
-- [ ] `DESINSTALAR.cmd` recusa senha errada, não altera nada, e remove com a senha certa
+- [ ] A remoção recusa senha errada, não altera nada, e remove com a senha certa
 - [ ] Na conta do funcionário, não dá para remover o bloqueio
 
 ## O que ele não faz
@@ -69,6 +72,12 @@ Firefox, Opera, Brave e Vivaldi estão em `programas` porque não recebem as reg
 - Se a empresa usa proxy próprio, `palavras` o substitui no navegador. Nesse caso deixe `"palavras": []`.
 - Não registra a navegação. O `agente.log` guarda só mudanças de regra, erros e programas fechados.
 
-Registro: `C:\Program Files\BloqueadorSites\agente.log`
+Registro: `C:\Program Files\BlockRan\agente.log`
 
-Algo não bloqueou? Rode `DIAGNOSTICO.cmd`: ele só lê, e salva o resultado em `diagnostico.txt`.
+Algo não bloqueou? Rode `C:\Program Files\BlockRan\DIAGNOSTICO.cmd`: ele só lê, e salva `BlockRan-diagnostico.txt` na Área de Trabalho.
+
+## Gerar o instalador
+
+Com o [NSIS 3](https://nsis.sourceforge.io) instalado: `makensis -INPUTCHARSET UTF8 instalador/BlockRan.nsi`.
+O resultado sai em `dist/`. Suba o número em `VERSAO` a cada entrega.
+Não renomeie este repositório nem a branch `main`: o endereço da lista fica gravado em cada PC.

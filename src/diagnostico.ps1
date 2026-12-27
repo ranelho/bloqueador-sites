@@ -1,7 +1,6 @@
-# Mostra se o bloqueador esta ativo neste PC. So le, nao altera nenhuma regra. Use DIAGNOSTICO.cmd.
-$Pasta = Split-Path -Parent $MyInvocation.MyCommand.Path
-$Saida = Join-Path $Pasta 'diagnostico.txt'
-$Destino = Join-Path $env:ProgramFiles 'BloqueadorSites'
+# Mostra se o BlockRan esta ativo neste PC. So le, nao altera nenhuma regra. Use DIAGNOSTICO.cmd.
+$Saida = Join-Path ([Environment]::GetFolderPath('Desktop')) 'BlockRan-diagnostico.txt'
+$Destino = Join-Path $env:ProgramFiles 'BlockRan'
 & {
     "Data: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')   PowerShell: $($PSVersionTable.PSVersion)"
     try { "Windows: $((Get-CimInstance Win32_OperatingSystem).Caption)" } catch { "Windows: $_" }

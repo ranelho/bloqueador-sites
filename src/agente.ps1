@@ -1,4 +1,4 @@
-# Bloqueador de sites - agente. Roda como SYSTEM pela tarefa agendada "BloqueadorSites".
+# BlockRan - agente. Roda como SYSTEM pela tarefa agendada "BlockRan".
 # Compativel com o Windows PowerShell 5.1 (ja vem no Windows Home e Pro).
 param([switch]$SomenteFuncoes)
 
