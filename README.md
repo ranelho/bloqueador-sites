@@ -69,3 +69,5 @@ Firefox, Opera, Brave e Vivaldi estão em `programas` porque não recebem as reg
 - Não registra a navegação. O `agente.log` guarda só mudanças de regra, erros e programas fechados.
 
 Registro: `C:\Program Files\BloqueadorSites\agente.log`
+
+Algo não bloqueou? Rode `DIAGNOSTICO.cmd`: ele só lê, e salva o resultado em `diagnostico.txt`.
