@@ -1,6 +1,8 @@
 # Instala ou atualiza o bloqueador neste computador. Use INSTALAR.cmd.
+# Outra lista central: instalar.ps1 -UrlLista https://...   Lista desta pasta: instalar.ps1 -UrlLista ''
 param([string]$UrlLista)
 $ErrorActionPreference = 'Stop'
+trap { Write-Host ''; Write-Host "ERRO: $_" -ForegroundColor Red; exit 1 }
 $Destino = Join-Path $env:ProgramFiles 'BloqueadorSites'
 $Tarefa  = 'BloqueadorSites'
 $UrlPadrao = 'https://raw.githubusercontent.com/ranelho/bloqueador-sites/main/lista.json'
@@ -25,16 +27,12 @@ if ($jaInstalado) {
     }
 }
 
-if (-not $PSBoundParameters.ContainsKey('UrlLista')) {
-    Write-Host ''
-    Write-Host "Lista central: $UrlPadrao"
-    $UrlLista = Read-Host 'Enter para usar essa lista, cole outro endereco https, ou digite LOCAL para usar a desta pasta'
-    if (-not $UrlLista.Trim()) { $UrlLista = $UrlPadrao }
-    elseif ($UrlLista.Trim() -eq 'local') { $UrlLista = '' }
-}
+if (-not $PSBoundParameters.ContainsKey('UrlLista')) { $UrlLista = $UrlPadrao }
 $UrlLista = $UrlLista.Trim()
 if ($UrlLista -and $UrlLista -notmatch '^https://') { throw 'O endereco da lista precisa comecar com https://' }
 
+Write-Host "Lista central: $(if ($UrlLista) { $UrlLista } else { 'arquivo desta pasta' })"
+Write-Host ''
 if (-not $registroSenha) { $registroSenha = New-RegistroSenha (Read-SenhaNova) }
 
 if (Get-ScheduledTask -TaskName $Tarefa -ErrorAction SilentlyContinue) { Stop-ScheduledTask -TaskName $Tarefa }

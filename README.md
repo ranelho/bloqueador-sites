@@ -22,11 +22,11 @@ Proteja a conta do GitHub com verificação em duas etapas: quem altera a lista 
 
 1. Deixe o funcionário em uma conta **Padrão** do Windows, com a senha de administrador só com você e o dono.
    Sem isso ele consegue desfazer o bloqueio.
-2. Copie a pasta para o PC e abra `INSTALAR.cmd`. Aperte Enter para usar a lista central
-   e crie a senha do bloqueador (mínimo 8 caracteres). Use uma senha diferente da do Windows.
+2. Copie a pasta para o PC e abra `INSTALAR.cmd`. Crie a senha do bloqueador
+   (mínimo 8 caracteres). Ela não aparece na tela enquanto você digita. Use uma senha diferente da do Windows.
 3. Abra `chrome://policy` e `edge://policy`. `URLBlocklist` e `ProxySettings` devem aparecer sem erro.
 
-Para atualizar o agente ou trocar o endereço, rode `INSTALAR.cmd` de novo.
+Para atualizar o agente, rode `INSTALAR.cmd` de novo.
 Para remover tudo, rode `DESINSTALAR.cmd`. Os dois pedem a senha do bloqueador.
 
 A senha é uma segunda barreira. Quem tem a senha de administrador do Windows ainda consegue remover à mão,

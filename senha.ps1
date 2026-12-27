@@ -30,8 +30,9 @@ function Read-Senha([string]$Pergunta) {
 
 # Pede uma senha nova, duas vezes.
 function Read-SenhaNova {
+    Write-Host 'Crie a senha do bloqueador. Ela nao aparece na tela enquanto voce digita.' -ForegroundColor Cyan
     while ($true) {
-        $a = Read-Senha 'Crie a senha do bloqueador (minimo 8 caracteres)'
+        $a = Read-Senha 'Senha nova (minimo 8 caracteres)'
         if ($a.Length -lt 8) { Write-Host 'Senha curta demais.' -ForegroundColor Yellow; continue }
         if ($a -cne (Read-Senha 'Repita a senha')) { Write-Host 'As senhas nao conferem.' -ForegroundColor Yellow; continue }
         return $a

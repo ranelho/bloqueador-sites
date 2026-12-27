@@ -1,5 +1,6 @@
 # Remove o bloqueador e todas as regras que ele criou. Use DESINSTALAR.cmd.
 $ErrorActionPreference = 'Stop'
+trap { Write-Host ''; Write-Host "ERRO: $_" -ForegroundColor Red; exit 1 }
 $Destino = Join-Path $env:ProgramFiles 'BloqueadorSites'
 $Tarefa  = 'BloqueadorSites'
 $ArqConfig = Join-Path $Destino 'config.json'
