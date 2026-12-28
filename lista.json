@@ -1,16 +1,20 @@
 {
-  "sites": [
-    "whatsapp.com", "whatsapp.net", "wa.me",
-    "instagram.com", "facebook.com", "fb.com", "messenger.com", "threads.com", "threads.net",
-    "telegram.org", "telegram.me", "t.me",
-    "tiktok.com", "kwai.com", "x.com", "twitter.com",
-    "snapchat.com", "pinterest.com", "reddit.com", "discord.com"
+  "servicos": [
+    { "nome": "WhatsApp Web", "sites": ["whatsapp.com", "whatsapp.net", "wa.me"], "palavras": ["whatsapp"] },
+    { "nome": "Instagram",    "sites": ["instagram.com"], "palavras": ["instagram"] },
+    { "nome": "Facebook",     "sites": ["facebook.com", "fb.com"], "palavras": ["facebook"] },
+    { "nome": "Messenger",    "sites": ["messenger.com"] },
+    { "nome": "Threads",      "sites": ["threads.com", "threads.net"] },
+    { "nome": "Telegram",     "sites": ["telegram.org", "telegram.me", "t.me"], "palavras": ["telegram"], "programas": ["telegram"] },
+    { "nome": "TikTok",       "sites": ["tiktok.com"], "palavras": ["tiktok"] },
+    { "nome": "Kwai",         "sites": ["kwai.com"] },
+    { "nome": "X (Twitter)",  "sites": ["x.com", "twitter.com"] },
+    { "nome": "Snapchat",     "sites": ["snapchat.com"] },
+    { "nome": "Pinterest",    "sites": ["pinterest.com"] },
+    { "nome": "Reddit",       "sites": ["reddit.com"] },
+    { "nome": "Discord",      "sites": ["discord.com"], "programas": ["discord"] }
   ],
-  "palavras": [
-    "whatsapp", "telegram", "instagram", "facebook", "tiktok"
-  ],
+  "palavras": [],
   "liberados": [],
-  "programas": [
-    "telegram", "discord", "firefox", "opera", "brave", "vivaldi"
-  ]
+  "programas": ["firefox", "opera", "brave", "vivaldi"]
 }

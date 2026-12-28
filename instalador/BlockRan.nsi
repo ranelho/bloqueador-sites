@@ -1,7 +1,7 @@
 ; BlockRan - instalador. Compilar com NSIS 3: makensis -INPUTCHARSET UTF8 instalador/BlockRan.nsi
 Unicode true
 !define NOME    "BlockRan"
-!define VERSAO  "1.0.0"
+!define VERSAO  "2.0.0"
 !define CHAVE   "Software\Microsoft\Windows\CurrentVersion\Uninstall\${NOME}"
 
 Name "${NOME}"
@@ -40,6 +40,7 @@ VIAddVersionKey "LegalCopyright" "Ranelho Dev"
 !define MUI_WELCOMEPAGE_TEXT "O BlockRan bloqueia sites de conversa e redes sociais no Chrome e no Edge, pela lista definida pela empresa.$\r$\n$\r$\nO aplicativo do WhatsApp instalado no Windows continua liberado.$\r$\n$\r$\nFirefox, Opera, Brave, Vivaldi, Telegram e Discord serão fechados. Salve o que estiver aberto antes de continuar."
 !insertmacro MUI_PAGE_WELCOME
 Page custom PaginaSenha SairSenha
+Page custom PaginaSites SairSites
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_TITLE "BlockRan instalado"
 !define MUI_FINISHPAGE_TEXT "O bloqueio já está ativo. Páginas que já estavam abertas só são bloqueadas depois de reabrir o navegador."
@@ -57,6 +58,8 @@ Var Senha
 Var Campo1
 Var Campo2
 Var JaInstalado
+Var Tabela
+Var Fonte
 Var Erros
 
 ; O instalador e 32 bits: sem o Sysnative ele abriria o PowerShell de 32 bits.
@@ -164,6 +167,134 @@ Function SairSenha
       MessageBox MB_ICONEXCLAMATION "As senhas não são iguais."
       Abort
     ${EndIf}
+  ${EndIf}
+FunctionEnd
+
+; --- Tela de sites: tabela com caixas de marcar (marcado = bloqueado neste PC)
+!define TAB_SETITEMSTATE     0x102B
+!define TAB_GETITEMSTATE     0x102C
+!define TAB_SETEXTENDEDSTYLE 0x1036
+!define TAB_INSERTITEMW      0x104D
+!define TAB_INSERTCOLUMNW    0x1061
+!define TAB_SETITEMTEXTW     0x1074
+
+; Le uma linha de lista.txt (arquivo aberto em $R0) sem a quebra de linha.
+!macro LerLinha SAIDA
+  FileReadUTF16LE $R0 ${SAIDA}
+  ${Do}
+    StrCpy $R9 ${SAIDA} 1 -1
+    ${If} $R9 != "$\r"
+    ${AndIf} $R9 != "$\n"
+      ${Break}
+    ${EndIf}
+    StrCpy ${SAIDA} ${SAIDA} -1
+  ${Loop}
+!macroend
+
+!macro Coluna INDICE LARGURA TITULO
+  System::Call '*(&w256 "${TITULO}") p .r7'
+  System::Call '*(i 14, i 0, i ${LARGURA}, p r7, i 0, i ${INDICE}, i 0, i 0) p .r6'
+  SendMessage $Tabela ${TAB_INSERTCOLUMNW} ${INDICE} $6
+  System::Free $6
+  System::Free $7
+!macroend
+
+Function PaginaSites
+  !insertmacro MUI_HEADER_TEXT "Sites bloqueados neste PC" "Desmarque o que este setor usa no trabalho."
+  !insertmacro Rodar Exec "$PLUGINSDIR\setup.ps1" Listar
+  ${If} $1 S!= "0"
+  ${OrIfNot} ${FileExists} "$PLUGINSDIR\lista.txt"
+    MessageBox MB_ICONSTOP "Não consegui carregar a lista de sites (código $1). Nada foi alterado."
+    Quit
+  ${EndIf}
+
+  nsDialogs::Create 1018
+  Pop $0
+  ${NSD_CreateLabel} 0 0 100% 10u "Marcado = bloqueado. Desmarcado = liberado só neste computador."
+  Pop $0
+  ; WS_EX_CLIENTEDGE; LVS_REPORT, LVS_SINGLESEL, LVS_SHOWSELALWAYS, LVS_NOSORTHEADER
+  nsDialogs::CreateControl "SysListView32" ${WS_CHILD}|${WS_VISIBLE}|${WS_TABSTOP}|0x800D ${WS_EX_CLIENTEDGE} 0 13u 100% 112u ""
+  Pop $Tabela
+  SendMessage $Tabela ${TAB_SETEXTENDEDSTYLE} 0x24 0x24 ; caixas de marcar e linha inteira
+
+  System::Call '*(i 0, i 0, i 0, i 0) p .r6'
+  System::Call 'user32::GetClientRect(p $Tabela, p r6)'
+  System::Call '*$6(i, i, i .r2, i)'
+  System::Free $6
+  IntOp $3 $2 * 32
+  IntOp $3 $3 / 100
+  IntOp $4 $2 - $3
+  IntOp $4 $4 - 20
+  !insertmacro Coluna 0 $3 "Serviço"
+  !insertmacro Coluna 1 $4 "Endereços"
+
+  FileOpen $R0 "$PLUGINSDIR\lista.txt" r
+  !insertmacro LerLinha $Fonte
+  StrCpy $5 0
+  ${Do}
+    !insertmacro LerLinha $R1
+    ${If} $R1 == ""
+      ${Break}
+    ${EndIf}
+    !insertmacro LerLinha $R2
+    !insertmacro LerLinha $R3
+    System::Call '*(&w1024 R2) p .r7'
+    System::Call '*(i 1, i r5, i 0, i 0, i 0, p r7, i 0, i 0, p 0) p .r6'
+    SendMessage $Tabela ${TAB_INSERTITEMW} 0 $6
+    System::Free $6
+    System::Free $7
+    System::Call '*(&w1024 R3) p .r7'
+    System::Call '*(i 1, i r5, i 1, i 0, i 0, p r7, i 0, i 0, p 0) p .r6'
+    SendMessage $Tabela ${TAB_SETITEMTEXTW} $5 $6
+    System::Free $6
+    System::Free $7
+    ${If} $R1 == 1
+      System::Call '*(i 8, i 0, i 0, i 0x2000, i 0xF000, p 0, i 0, i 0, p 0) p .r6'
+      SendMessage $Tabela ${TAB_SETITEMSTATE} $5 $6
+      System::Free $6
+    ${EndIf}
+    IntOp $5 $5 + 1
+  ${Loop}
+  FileClose $R0
+
+  ${If} $Fonte == "central"
+    ${NSD_CreateLabel} 0 128u 100% 10u "Lista central carregada agora."
+  ${Else}
+    ${NSD_CreateLabel} 0 128u 100% 10u "Sem acesso à lista central: esta é a que veio no instalador."
+  ${EndIf}
+  Pop $0
+  nsDialogs::Show
+FunctionEnd
+
+; Grava em excecoes.txt os servicos desmarcados.
+Function SairSites
+  FileOpen $R0 "$PLUGINSDIR\lista.txt" r
+  FileOpen $R4 "$PLUGINSDIR\excecoes.txt" w
+  FileWriteUTF16LE /BOM $R4 ""
+  !insertmacro LerLinha $R1
+  StrCpy $5 0
+  StrCpy $8 0
+  ${Do}
+    !insertmacro LerLinha $R1
+    ${If} $R1 == ""
+      ${Break}
+    ${EndIf}
+    !insertmacro LerLinha $R2
+    !insertmacro LerLinha $R3
+    SendMessage $Tabela ${TAB_GETITEMSTATE} $5 0xF000 $6
+    ${If} $6 = 0x2000
+      IntOp $8 $8 + 1
+    ${Else}
+      FileWriteUTF16LE $R4 "$R2$\r$\n"
+    ${EndIf}
+    IntOp $5 $5 + 1
+  ${Loop}
+  FileClose $R0
+  FileClose $R4
+  ${If} $8 = 0
+    Delete "$PLUGINSDIR\excecoes.txt"
+    MessageBox MB_ICONEXCLAMATION "Deixe pelo menos um serviço marcado. Para liberar tudo, remova o BlockRan."
+    Abort
   ${EndIf}
 FunctionEnd
 

@@ -40,29 +40,48 @@ function ConvertTo-Programa([string]$Texto) {
     return $null
 }
 
-# Le o texto da lista e devolve so entradas validas. Lista quebrada gera erro, e o agente mantem a anterior.
-function Read-Lista([string]$Json) {
+function ConvertTo-Itens($Itens, [string]$Conversor, [string]$Rotulo, $Ignorados) {
+    foreach ($item in @($Itens)) {
+        if ([string]::IsNullOrWhiteSpace([string]$item)) { continue }
+        $v = & $Conversor ([string]$item)
+        if ($v) { $v } else { [void]$Ignorados.Add("${Rotulo}: $item") }
+    }
+}
+
+# Le a lista e devolve as regras deste PC: tudo, menos os servicos em $Excecoes.
+# Lista quebrada gera erro, e o agente mantem a anterior.
+function Read-Lista([string]$Json, [string[]]$Excecoes = @()) {
     $bruto = $Json | ConvertFrom-Json
-    if ($null -eq $bruto -or $bruto.PSObject.Properties.Name -notcontains 'sites') { throw 'lista sem o campo "sites"' }
-    $ignorados = New-Object System.Collections.ArrayList
-    $campos = @{
-        sites     = 'ConvertTo-Endereco'
-        liberados = 'ConvertTo-Endereco'
-        palavras  = 'ConvertTo-Palavra'
-        programas = 'ConvertTo-Programa'
-    }
-    $saida = @{}
-    foreach ($campo in $campos.Keys) {
-        $ok = @()
-        foreach ($item in @($bruto.$campo)) {
-            if ([string]::IsNullOrWhiteSpace([string]$item)) { continue }
-            $v = & $campos[$campo] ([string]$item)
-            if ($v) { $ok += $v } else { [void]$ignorados.Add("${campo}: $item") }
+    if ($null -eq $bruto -or $bruto.PSObject.Properties.Name -notcontains 'servicos') { throw 'lista sem o campo "servicos"' }
+    $ign = New-Object System.Collections.ArrayList
+    if ($bruto.PSObject.Properties.Name -contains 'sites') { [void]$ign.Add('campo "sites" fora de "servicos"') }
+
+    $servicos = @()
+    foreach ($s in @($bruto.servicos)) {
+        $nome = ([string]$s.nome -replace '\s+', ' ').Trim()
+        $sites = @(ConvertTo-Itens $s.sites 'ConvertTo-Endereco' "$nome, sites" $ign)
+        if (-not $nome -or $sites.Count -eq 0) { [void]$ign.Add("servico sem nome ou sem site valido: $nome"); continue }
+        $servicos += [pscustomobject]@{
+            nome      = $nome
+            sites     = $sites
+            palavras  = @(ConvertTo-Itens $s.palavras 'ConvertTo-Palavra' "$nome, palavras" $ign)
+            programas = @(ConvertTo-Itens $s.programas 'ConvertTo-Programa' "$nome, programas" $ign)
+            liberado  = $Excecoes -contains $nome
         }
-        $saida[$campo] = @($ok | Select-Object -Unique)
     }
-    $saida.ignorados = @($ignorados)
-    return $saida
+    if ($servicos.Count -eq 0) { throw 'lista sem nenhum servico valido' }
+
+    $bloqueados = @($servicos | Where-Object { -not $_.liberado })
+    $excluidos  = @($servicos | Where-Object { $_.liberado })
+    return @{
+        servicos  = $servicos
+        sites     = @($bloqueados | ForEach-Object { $_.sites } | Select-Object -Unique)
+        palavras  = @(@($bloqueados | ForEach-Object { $_.palavras }) + @(ConvertTo-Itens $bruto.palavras 'ConvertTo-Palavra' 'palavras' $ign) | Where-Object { $_ } | Select-Object -Unique)
+        programas = @(@($bloqueados | ForEach-Object { $_.programas }) + @(ConvertTo-Itens $bruto.programas 'ConvertTo-Programa' 'programas' $ign) | Where-Object { $_ } | Select-Object -Unique)
+        liberados = @(@($excluidos | ForEach-Object { $_.sites }) + @(ConvertTo-Itens $bruto.liberados 'ConvertTo-Endereco' 'liberados' $ign) | Where-Object { $_ } | Select-Object -Unique)
+        excecoes  = @($excluidos | ForEach-Object { $_.nome })
+        ignorados = @($ign)
+    }
 }
 
 # Regras por palavra: um script de proxy que manda enderecos com a palavra para uma porta fechada.
@@ -118,7 +137,7 @@ function Set-Politicas($Lista) {
             $mudou = $true
         }
     }
-    if ($mudou) { Write-Log ('regras aplicadas: {0} sites, {1} palavras, {2} programas' -f $Lista.sites.Count, $Lista.palavras.Count, $Lista.programas.Count) }
+    return $mudou
 }
 
 # Baixa a lista central. So substitui a copia local depois de validar.
@@ -147,6 +166,8 @@ $lista = $null
 $proxima = Get-Date
 $ultimoErro = ''
 $ultimosIgnorados = ''
+$ultimoResumo = ''
+$config = $null
 while ($true) {
     if ((Get-Date) -ge $proxima -or $proxima -gt (Get-Date).AddMinutes(10)) {
         $erro = ''
@@ -155,8 +176,13 @@ while ($true) {
             Update-Lista $config.urlLista
         } catch { $erro = "nao atualizou a lista, mantendo a ultima valida: $($_.Exception.Message)" }
         try {
-            $lista = Read-Lista ([IO.File]::ReadAllText($ArqLista))
-            Set-Politicas $lista
+            $lista = Read-Lista ([IO.File]::ReadAllText($ArqLista)) @($config.excecoes | Where-Object { $_ })
+            $mudou = Set-Politicas $lista
+            $resumo = '{0} sites, {1} palavras, {2} programas; liberado neste PC: {3}' -f $lista.sites.Count, $lista.palavras.Count,
+                $lista.programas.Count, $(if ($lista.excecoes.Count) { $lista.excecoes -join ', ' } else { 'nada' })
+            # O instalador espera esta linha para confirmar que o bloqueio esta ativo.
+            if ($mudou -or $resumo -ne $ultimoResumo) { Write-Log "regras em vigor: $resumo" }
+            $ultimoResumo = $resumo
             $ign = $lista.ignorados -join '; '
             if ($ign -and $ign -ne $ultimosIgnorados) { Write-Log "itens invalidos ignorados: $ign" }
             $ultimosIgnorados = $ign
