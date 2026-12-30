@@ -12,9 +12,18 @@
     { "nome": "Snapchat",     "sites": ["snapchat.com"] },
     { "nome": "Pinterest",    "sites": ["pinterest.com"] },
     { "nome": "Reddit",       "sites": ["reddit.com"] },
-    { "nome": "Discord",      "sites": ["discord.com"], "programas": ["discord"] }
+    { "nome": "Discord",      "sites": ["discord.com"], "programas": ["discord"] },
+    { "nome": "Radar News",   "sites": ["radar.news"] },
+    { "nome": "Via 41",       "sites": ["via41.com.br"] },
+    { "nome": "Globo e G1",   "sites": ["globo.com"] },
+    { "nome": "UOL e Folha",  "sites": ["uol.com.br", "folha.com.br"] },
+    { "nome": "Terra",        "sites": ["terra.com.br"] },
+    { "nome": "Outros sites de notícias", "sites": ["r7.com", "ig.com.br", "metropoles.com", "cnnbrasil.com.br", "estadao.com.br", "band.com.br", "jovempan.com.br", "veja.abril.com.br", "correiobraziliense.com.br"] }
   ],
   "palavras": [],
-  "liberados": [],
+  "liberados": [
+    "pagseguro.uol.com.br", "email.uol.com.br", "mail.uol.com.br", "conta.uol.com.br", "acesso.uol.com.br",
+    "mail.terra.com.br", "webmail.terra.com.br", "central.terra.com.br", "email.ig.com.br"
+  ],
   "programas": ["firefox", "opera", "brave", "vivaldi"]
 }
